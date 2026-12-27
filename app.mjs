@@ -1,4 +1,4 @@
-import {toHz,mhz,tuneCommands,modeNames,bandFor,bands,validTime,onAir,parseEiBi,season,isSafeCommand,stationKey,frequencyType,validTune,sectionFor,validSection,stationBand,stationFrequency,stationStepIndex,stationHotkeyDirection} from "./core.mjs";
+import {toHz,mhz,tuneCommands,modeNames,bandFor,bands,validTime,onAir,parseEiBi,season,isSafeCommand,stationKey,frequencyType,validTune,sectionFor,validSection,stationBand,stationFrequency,stationStepIndex,stationHotkeyDirection} from "./core.mjs?v=1.3.1";
 import {seeds} from "./seed.mjs";
 import {prAM,airband} from "./regional.mjs";
 const $=id=>document.getElementById(id);

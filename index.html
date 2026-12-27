@@ -4,10 +4,10 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#201a16"><meta name="description" content="Directorio de onda corta y control CAT para Yaesu FT-991A">
 <title>WP4AI · Shortwave Explorer</title>
-<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css?v=1.3.1">
 </head>
 <body>
-<header><div class="brand"><span class="brand-symbol" aria-hidden="true">◉</span><div><span class="eyebrow">WP4AI · WORLD BAND RECEIVER</span><h1>Shortwave Explorer</h1></div></div><div class="header-right"><span id="clock">--:-- UTC</span><small>FT-991A · v1.3</small><button id="installApp" class="install-btn" type="button">↓ Instalar app</button></div></header>
+<header><div class="brand"><span class="brand-symbol" aria-hidden="true">◉</span><div><span class="eyebrow">WP4AI · WORLD BAND RECEIVER</span><h1>Shortwave Explorer</h1></div></div><div class="header-right"><span id="clock">--:-- UTC</span><small>FT-991A · v1.3.1</small><button id="installApp" class="install-btn" type="button">↓ Instalar app</button></div></header>
 <main>
 <section class="receiver" aria-label="Receptor">
  <div class="receiver-top"><div class="status-wrap"><i id="lamp"></i><span id="status">CAT desconectado</span></div><button id="settings" class="subtle">Configuración CAT</button></div>
@@ -32,5 +32,5 @@
 <input type="file" id="backupFile" accept=".json,application/json" hidden>
 <dialog id="installDialog"><div class="dialog-head"><h2>Instalar Shortwave Explorer</h2><button id="closeInstall" class="icon-btn" aria-label="Cerrar" type="button">×</button></div><p>Abre esta página en Edge o Chrome de escritorio.</p><p>En Edge: menú ⋯ → Más herramientas → Aplicaciones → Instalar este sitio como una aplicación. También puedes usar el icono de instalación en la barra de direcciones.</p><p>En Chrome: menú ⋮ → Transmitir, guardar y compartir → Instalar Shortwave Explorer (la ubicación puede variar según la versión).</p><p>Una vez instalada, la aplicación abre en una ventana independiente y conserva tus emisoras y favoritos del mismo perfil del navegador.</p><button id="dismissInstall" class="primary" type="button">Entendido</button></dialog>
 <script type="module" src="pwa.mjs"></script>
-<script type="module" src="app.mjs"></script>
+<script type="module" src="app.mjs?v=1.3.1"></script>
 </body></html>
