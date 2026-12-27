@@ -1,4 +1,4 @@
-import {toHz,mhz,tuneCommands,modeNames,bandFor,bands,validTime,onAir,parseEiBi,season,isSafeCommand,stationKey,frequencyType,validTune,sectionFor,validSection,stationBand,stationFrequency} from "./core.mjs";
+import {toHz,mhz,tuneCommands,modeNames,bandFor,bands,validTime,onAir,parseEiBi,season,isSafeCommand,stationKey,frequencyType,validTune,sectionFor,validSection,stationBand,stationFrequency,stationStepIndex,stationHotkeyDirection} from "./core.mjs";
 import {seeds} from "./seed.mjs";
 import {prAM,airband} from "./regional.mjs";
 const $=id=>document.getElementById(id);
@@ -120,4 +120,20 @@ async function tune(s){
  catch(e){if(cat===device){$("verification").textContent="CAT no confirmado";notice("Error al sintonizar: "+e.message);}}finally{if(cat===device){busy=false;tuning=false;}}}
 $("manualTune").onclick=()=>{try{const hz=toHz($("manualFreq").value);let mode=$("manualMode").value;if(frequencyType(hz)==="air-vhf"&&!["AM","AM-N"].includes(mode)){mode="AM";$("manualMode").value=mode;}if(!validTune(hz,mode))throw Error("Modo inválido para esta frecuencia.");const s=sectionList().find(s=>s.hz===hz&&s.mode===mode)||list().find(s=>s.hz===hz&&s.mode===mode)||{id:"manual",name:"Sintonía manual",hz,mode,category:validSection(hz,currentSection)?currentSection:undefined};void tune(s);}catch(e){notice(e.message);}};
 $("manualFreq").addEventListener("keydown",e=>{if(e.key==="Enter")$("manualTune").click();});
+function stepStation(direction){
+ if(connecting||tuning)return;
+ const results=filtered(),index=stationStepIndex(results,current?.id,page,perPage,direction);
+ if(index<0){notice("No hay emisoras para estos filtros.");return;}
+ page=Math.floor(index/perPage);
+ void tune(results[index]);
+ $("stations").querySelector(".selected")?.scrollIntoView({block:"nearest",inline:"nearest"});
+}
+document.addEventListener("keydown",e=>{
+ if(e.defaultPrevented||e.isComposing||document.querySelector("dialog[open]"))return;
+ const direction=stationHotkeyDirection(e);
+ if(!direction)return;
+ if(e.target instanceof Element&&(e.target.closest("input,textarea,select")||e.target.isContentEditable))return;
+ e.preventDefault();
+ stepStation(direction);
+});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{});

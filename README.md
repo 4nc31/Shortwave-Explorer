@@ -36,3 +36,9 @@ Abre la URL en Edge o Chrome de escritorio y pulsa **Instalar app** en la esquin
 - **Banda aérea:** 37 canales VHF publicados para los diez aeropuertos civiles de PR, servicio regional y guardia 121.500 (solo escucha), más 12 canales HF USB de New York Radio, CAR-A y CAR-B. Fuentes: [AirNav / FAA datos aeroportuarios](https://www.airnav.com/airports/pr?use=U), registros de aeropuertos y [FAA AIP GEN 3.4-19/20](https://www.faa.gov/Air_traffic/publications/media/AIP_Amd_3_dtd_8-7-25_FINAL.pdf#page=157). Solo para recepción recreativa, jamás navegación o transmisión.
 - Entrada manual: MHz o kHz explícitos; números enteros de 520 a 1710 se interpretan como kHz. Rangos de la app: 520–1710 kHz, 1.8–30 MHz y 118–136.975 MHz. El FT-991A no cubre 225–400 MHz, no se habilita esa banda. Referencia [manual de Yaesu](https://www.yaesu.com/Files/4CB893D7-1018-01AF-FA97E9E9AD48B50C/FT-991A_OM_ENG_EH067M205_2111A-KS-1.pdf#page=150). En banda aérea VHF se admite AM / AM-N y las memorias HF CAR-A/B se precargan en USB.
 - Las categorías, registros personales y favoritos existentes comparten la misma base y claves de configuración; no se borran en la actualización. El listado regional se incluye offline.
+
+## Atajos de sintonía (v1.3)
+- **Ctrl + Page Up**: siguiente estación. **Ctrl + Page Down**: estación anterior.
+- Alternativas si el navegador intercepta los atajos de cambio de pestaña: **Ctrl + ↓** (siguiente) / **Ctrl + ↑** (anterior).
+- Se recorre la sección filtrada, incluidas las favoritas y todas las páginas; al llegar a un extremo continúa por el contrario. Si no hay selección en los resultados, empieza en la primera o última fila de la página visible. Mientras se confirma una sintonía CAT no se acumulan comandos.
+- Funcionan con la ventana de la aplicación enfocada, fuera de campos de edición y diálogos. También funcionan sin radio conectado, en vista previa.

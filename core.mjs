@@ -48,3 +48,18 @@ export function parseEiBi(text){
 export function season(date=new Date()){const year=date.getUTCFullYear();const lastSun=(month)=>{const d=new Date(Date.UTC(year,month+1,0));d.setUTCDate(d.getUTCDate()-d.getUTCDay());return d;};const m=lastSun(2),o=lastSun(9),midnight=new Date(Date.UTC(year,date.getUTCMonth(),date.getUTCDate()));let y=year,letter="a";if(midnight<m){letter="b";y--;}else if(midnight>=o)letter="b";return letter+String(y).slice(-2);}
 export function isSafeCommand(cmd){const match=/^FA(\d{9});$/.exec(cmd);if(match)return Boolean(frequencyType(Number(match[1])));return /^(FA|MD0[125D]?|SM0);$/.test(cmd);}
 export function stationKey(s){return [String(s.name).trim().toLowerCase(),s.hz,s.mode].join("|");}
+
+/** Navigate the current filtered list, including across pages. */
+export function stationStepIndex(results,currentId,page,perPage,direction){
+ if(!results.length||![1,-1].includes(direction))return -1;
+ const currentIndex=results.findIndex(s=>s.id===currentId);
+ if(currentIndex!==-1)return (currentIndex+direction+results.length)%results.length;
+ const first=Math.min(Math.max(0,page*perPage),results.length-1);
+ return direction===1?first:Math.min(first+perPage-1,results.length-1);
+}
+export function stationHotkeyDirection(event){
+ if(!event.ctrlKey||event.altKey||event.shiftKey||event.metaKey)return 0;
+ if(event.key==="PageUp"||event.key==="ArrowDown")return 1;
+ if(event.key==="PageDown"||event.key==="ArrowUp")return -1;
+ return 0;
+}

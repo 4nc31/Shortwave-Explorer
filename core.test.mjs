@@ -9,3 +9,26 @@ import {frequencyType,validTune,validSection,sectionFor,stationFrequency,station
 import {prAM,airband} from "./regional.mjs";
 test("regional AM and VHF frequency commands",()=>{assert.equal(toHz("580"),580000);assert.equal(toHz("580 kHz"),580000);assert.equal(toHz("0.580 MHz"),580000);assert.equal(toHz("132.050"),132050000);assert.deepEqual(tuneCommands(580000,"AM"),["FA000580000;","MD05;"]);assert.deepEqual(tuneCommands(132050000,"AM"),["FA132050000;","MD05;"]);assert.deepEqual(tuneCommands(6577000,"USB"),["FA006577000;","MD02;"]);assert.throws(()=>toHz("117.9"));assert.throws(()=>toHz("243"));assert.throws(()=>tuneCommands(132050000,"USB"));assert.equal(isSafeCommand("FA243000000;"),false);assert.equal(isSafeCommand("FA000580000;"),true);assert.equal(isSafeCommand("FA132050000;"),true);});
 test("regional seed integrity",()=>{assert.equal(prAM.length,69);assert.equal(new Set(prAM.map(s=>s.id)).size,69);assert.equal(prAM.filter(s=>s.dayOnly).length,2);assert.equal(prAM.filter(s=>s.hz===1460000).length,2);assert.equal(airband.length,49);assert.equal(new Set(airband.map(s=>s.id)).size,49);assert.equal(airband.filter(s=>frequencyType(s.hz)==="air-vhf").length,37);assert.equal(new Set(airband.filter(s=>frequencyType(s.hz)==="air-vhf"&&s.airport!=="ZSU").map(s=>s.airport)).size,10);assert.equal(airband.filter(s=>s.mode==="USB").length,12);for(const s of [...prAM,...airband]){assert.ok(validTune(s.hz,s.mode),s.name);assert.ok(validSection(s.hz,s.category),s.name);assert.equal(sectionFor(s),s.category);assert.ok(tuneCommands(s.hz,s.mode).every(isSafeCommand));}assert.equal(stationFrequency(prAM[0]),"550");assert.equal(stationBand(airband.at(-1)),"Aérea HF");});
+
+import {stationStepIndex,stationHotkeyDirection} from "./core.mjs";
+test("station hotkeys advance and reverse within the filtered directory, wrap and cross pages",()=>{
+ const rows=Array.from({length:69},(_,i)=>({id:"s"+i}));
+ assert.equal(stationStepIndex(rows,"s39",0,40,1),40);
+ assert.equal(stationStepIndex(rows,"s40",1,40,-1),39);
+ assert.equal(stationStepIndex(rows,"s68",1,40,1),0);
+ assert.equal(stationStepIndex(rows,"s0",0,40,-1),68);
+ assert.equal(stationStepIndex(rows,null,1,40,1),40);
+ assert.equal(stationStepIndex(rows,"excluded",1,40,-1),68);
+ assert.equal(stationStepIndex([],null,0,40,1),-1);
+ assert.equal(stationStepIndex([rows[0]],"s0",0,40,1),0);
+});
+test("keyboard mappings require Ctrl alone and include arrow fallback",()=>{
+ for(const [key,direction] of [["PageUp",1],["PageDown",-1],["ArrowDown",1],["ArrowUp",-1]]){
+  assert.equal(stationHotkeyDirection({key,ctrlKey:true}),direction);
+  assert.equal(stationHotkeyDirection({key,ctrlKey:false}),0);
+  assert.equal(stationHotkeyDirection({key,ctrlKey:true,shiftKey:true}),0);
+  assert.equal(stationHotkeyDirection({key,ctrlKey:true,altKey:true}),0);
+  assert.equal(stationHotkeyDirection({key,ctrlKey:true,metaKey:true}),0);
+ }
+ assert.equal(stationHotkeyDirection({key:"x",ctrlKey:true}),0);
+});
