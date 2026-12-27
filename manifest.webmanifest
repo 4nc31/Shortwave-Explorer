@@ -8,10 +8,25 @@
   "theme_color": "#201a16",
   "icons": [
     {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
       "src": "icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
     }
-  ]
+  ],
+  "id": "/Shortwave-Explorer/",
+  "description": "Directorio de onda corta y control CAT para Yaesu FT-991A",
+  "lang": "es"
 }

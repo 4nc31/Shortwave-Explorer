@@ -26,3 +26,6 @@ node --test core.test.mjs
 ```
 
 Fuente de comandos: [Yaesu FT-991A CAT Operation Reference Manual](https://www.yaesu.com/FileLibraryF/4CB893D7-1018-01AF-FA97E9E9AD48B50C/FT-991A_CAT_OM_ENG_1711-D.pdf). El usuario autoriza el acceso al puerto serie mediante Web Serial de Chromium.
+
+## Instalar como PWA (v1.1)
+Abre la URL en Edge o Chrome de escritorio y pulsa **Instalar app** en la esquina superior derecha. Si el navegador no ofrece el aviso automático, usa su menú de instalación de aplicaciones web. Puedes anclar el acceso a Inicio, la barra de tareas o el escritorio. La PWA usa el mismo origen y perfil de navegador, por lo que conserva los favoritos, emisoras, catálogo EiBi y permisos de puerto ya guardados. No borres los datos del sitio si quieres conservarlos. El modo offline requiere una primera carga completa.
