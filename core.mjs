@@ -1,11 +1,17 @@
 // Pure schedule and CAT helpers; usable in Node tests.
 export const modes={"AM":"5","AM-N":"D","USB":"2","LSB":"1"};
 export const modeNames=Object.fromEntries(Object.entries(modes).map(([k,v])=>[v,k]));
-export function toHz(mhz){const s=String(mhz).trim().replace(",",".");if(!/^\d+(?:\.\d{1,6})?$/.test(s))throw Error("Escribe una frecuencia válida, por ejemplo 7.355 MHz."); const hz=Math.round(Number(s)*1e6);if(hz<1800000||hz>30000000)throw Error("La frecuencia debe estar entre 1.800 y 30.000 MHz.");return hz;}
+export function frequencyType(hz){if(!Number.isInteger(hz))return null;if(hz>=520000&&hz<=1710000)return "mw";if(hz>=1800000&&hz<=30000000)return "hf";if(hz>=118000000&&hz<=136975000)return "air-vhf";return null;}
+export function validTune(hz,mode){const type=frequencyType(hz);return Boolean(type&&Object.hasOwn(modes,mode)&&(type!=="air-vhf"||mode==="AM"||mode==="AM-N"));}
+export function toHz(value){const s=String(value).trim().replace(",",".");const m=s.match(/^(\d+(?:\.\d{1,6})?)\s*(mhz|khz)?$/i);if(!m)throw Error("Escribe una frecuencia válida, por ejemplo 7.355 MHz o 580 kHz.");const n=Number(m[1]);const unit=m[2]?.toLowerCase();const isKHz=unit==="khz"||(!unit&&n>=520&&n<=1710);const hz=Math.round(n*(isKHz?1000:1e6));if(!frequencyType(hz))throw Error("Rangos disponibles: AM 520–1710 kHz, SW/HF 1.800–30.000 MHz y aire VHF 118.000–136.975 MHz.");return hz;}
 export const mhz=hz=>(hz/1e6).toFixed(6).replace(/(\.\d{3})0+$/,"$1").replace(/0+$/,(m,o,s)=>s.indexOf(".")>=0&&o>=s.indexOf(".")+4?"":m);
-export function tuneCommands(hz,mode){if(!Number.isInteger(hz)||hz<1800000||hz>30000000||!Object.hasOwn(modes,mode))throw Error("Frecuencia o modo inválido.");return ["FA"+String(hz).padStart(9,"0")+";","MD0"+modes[mode]+";"];}
+export function tuneCommands(hz,mode){if(!validTune(hz,mode))throw Error("Frecuencia o modo inválido. La banda aérea VHF utiliza AM.");return ["FA"+String(hz).padStart(9,"0")+";","MD0"+modes[mode]+";"];}
+export function sectionFor(st){const type=frequencyType(st.hz);if(type==="mw")return "pr";if(type==="air-vhf"||(type==="hf"&&st.category==="air"))return "air";return "sw";}
+export function validSection(hz,category){const type=frequencyType(hz);return category==="pr"?type==="mw":category==="air"?type==="air-vhf"||type==="hf":category==="sw"?type==="hf":false;}
+export function stationBand(st){return sectionFor(st)==="air"&&frequencyType(st.hz)==="hf"?"Aérea HF":bandFor(st.hz);}
+export function stationFrequency(st){return sectionFor(st)==="pr"?String(st.hz/1000):mhz(st.hz);}
 export const bands=[["160 m",1800,2000],["120 m",2300,2495],["90 m",3200,3400],["75 m",3900,4000],["60 m",4750,5060],["49 m",5900,6200],["41 m",7200,7600],["31 m",9300,10000],["25 m",11600,12100],["22 m",13570,13870],["19 m",15100,15830],["16 m",17480,17900],["15 m",18900,19020],["13 m",21450,21850],["11 m",25600,26100]];
-export function bandFor(hz){return bands.find(([,a,b])=>hz>=a*1000&&hz<=b*1000)?.[0]||"Fuera de banda SW";}
+export function bandFor(hz){if(frequencyType(hz)==="mw")return "AM · MW";if(frequencyType(hz)==="air-vhf")return "Aérea VHF";return bands.find(([,a,b])=>hz>=a*1000&&hz<=b*1000)?.[0]||"Fuera de banda SW";}
 export function validTime(value){if(!/^\d{4}-\d{4}$/.test(value))return false;return value.split("-").every((v,i)=>v==="2400"?i===1:Number(v.slice(0,2))<24&&Number(v.slice(2))<60);}
 const weekNames=["Su","Mo","Tu","We","Th","Fr","Sa"];
 function dayList(text){
@@ -40,5 +46,5 @@ export function parseEiBi(text){
  }return list;
 }
 export function season(date=new Date()){const year=date.getUTCFullYear();const lastSun=(month)=>{const d=new Date(Date.UTC(year,month+1,0));d.setUTCDate(d.getUTCDate()-d.getUTCDay());return d;};const m=lastSun(2),o=lastSun(9),midnight=new Date(Date.UTC(year,date.getUTCMonth(),date.getUTCDate()));let y=year,letter="a";if(midnight<m){letter="b";y--;}else if(midnight>=o)letter="b";return letter+String(y).slice(-2);}
-export function isSafeCommand(cmd){return /^(FA(?:\d{9})?|MD0[125D]?|SM0);$/.test(cmd);}
+export function isSafeCommand(cmd){const match=/^FA(\d{9});$/.exec(cmd);if(match)return Boolean(frequencyType(Number(match[1])));return /^(FA|MD0[125D]?|SM0);$/.test(cmd);}
 export function stationKey(s){return [String(s.name).trim().toLowerCase(),s.hz,s.mode].join("|");}
