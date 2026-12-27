@@ -1,0 +1,17 @@
+{
+  "name": "WP4AI Shortwave Explorer",
+  "short_name": "SW Explorer",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#151310",
+  "theme_color": "#201a16",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
