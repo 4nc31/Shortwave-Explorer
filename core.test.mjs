@@ -43,3 +43,12 @@ import {buildScanPlan,createDwellScanner} from "./core.mjs";
 test("scan plan follows selection and deduplicates frequency and mode",()=>{const rows=[{id:"a",hz:1,mode:"AM"},{id:"b",hz:1,mode:"AM"},{id:"c",hz:1,mode:"USB"},{id:"d",hz:2,mode:"AM"}];assert.deepEqual(buildScanPlan(rows,"b",0,2).map(s=>s.id),["b","c","d"]);assert.deepEqual(buildScanPlan(rows,null,1,2).map(s=>s.id),["c","d","a"]);assert.deepEqual(buildScanPlan([],null,0,2),[]);});
 test("scan waits for CAT confirmation and stop cancels next tuning",async()=>{let resolveTune,callback,wait,attempts=0,cancels=0;const scan=createDwellScanner({next:()=>({id:"s"}),tune:()=>{attempts++;return new Promise(r=>{resolveTune=r;});},getDelay:()=>5000,schedule:(fn,ms)=>{callback=fn;wait=ms;return 1;},cancel:()=>{cancels++;callback=null;}});assert.equal(scan.start(),true);assert.equal(attempts,1);assert.equal(callback,undefined);resolveTune(true);await Promise.resolve();assert.equal(wait,5000);scan.stop();assert.equal(cancels,1);assert.equal(scan.active,false);assert.equal(callback,null);assert.equal(attempts,1);});
 test("stop during tune never schedules another command; failed tune stops",async()=>{let resolveTune,scheduled=0;const scan=createDwellScanner({next:()=>({id:"s"}),tune:()=>new Promise(r=>{resolveTune=r;}),getDelay:()=>3000,schedule:()=>++scheduled});scan.start();scan.stop();assert.equal(scan.start(),false);resolveTune(true);await Promise.resolve();assert.equal(scheduled,0);assert.equal(scan.start(),true);resolveTune(false);await Promise.resolve();assert.equal(scan.active,false);assert.equal(scheduled,0);});
+
+import {scanHotkey} from "./core.mjs";
+test("scan hotkeys respect text entry and modifiers",()=>{
+ for(const key of ["s","S","F8"])assert.equal(scanHotkey({key}),true);
+ for(const key of ["s","S"])assert.equal(scanHotkey({key},true),false);
+ assert.equal(scanHotkey({key:"F8"},true),true);
+ for(const modifier of ["ctrlKey","altKey","shiftKey","metaKey","isComposing"])for(const key of ["s","F8"])assert.equal(scanHotkey({key,[modifier]:true}),false);
+ assert.equal(scanHotkey({key:"a"}),false);
+});

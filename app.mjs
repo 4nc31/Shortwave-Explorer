@@ -1,4 +1,4 @@
-import {toHz,mhz,tuneCommands,modeNames,bandFor,bands,validTime,onAir,parseEiBi,season,isSafeCommand,stationKey,frequencyType,validTune,sectionFor,validSection,stationBand,stationFrequency,stationStepIndex,stationHotkeyDirection,buildScanPlan,createDwellScanner} from "./core.mjs?v=1.6.0";
+import {toHz,mhz,tuneCommands,modeNames,bandFor,bands,validTime,onAir,parseEiBi,season,isSafeCommand,stationKey,frequencyType,validTune,sectionFor,validSection,stationBand,stationFrequency,stationStepIndex,stationHotkeyDirection,scanHotkey,buildScanPlan,createDwellScanner} from "./core.mjs?v=1.6.1";
 import {seeds} from "./seed.mjs";
 import {prAM,airband,militaryHF,coastGuard,volmet} from "./regional.mjs?v=1.5.0";
 const $=id=>document.getElementById(id);
@@ -143,7 +143,7 @@ const scanner=createDwellScanner({
  tune:s=>tune(s,true),
  getDelay:()=>Number($("scanDelay").value)*1000,
  onState:(active,reason)=>{
-  $("scanToggle").textContent=active?"■ Stop Scan · F8":"▶ Start Scan · F8";
+  $("scanToggle").textContent=active?"■ Stop Scan · S / F8":"▶ Start Scan · S / F8";
   $("scanToggle").classList.toggle("scanning",active);
   $("scanToggle").setAttribute("aria-pressed",String(active));
   $("scanDelay").disabled=active;
@@ -162,8 +162,9 @@ function toggleScan(){
 $("scanToggle").onclick=toggleScan;
 document.addEventListener("keydown",e=>{
  if(e.defaultPrevented||e.isComposing||document.querySelector("dialog[open]"))return;
- if(e.key==="F8"&&!e.ctrlKey&&!e.altKey&&!e.shiftKey&&!e.metaKey){e.preventDefault();if(!e.repeat)toggleScan();return;}
- if(e.target instanceof Element&&(e.target.closest("input,textarea,select")||e.target.isContentEditable))return;
+ const editing=Boolean(e.target instanceof Element&&(e.target.closest("input,textarea,select")||e.target.isContentEditable));
+ if(scanHotkey(e,editing)){e.preventDefault();if(!e.repeat)toggleScan();return;}
+ if(editing)return;
  const direction=stationHotkeyDirection(e);
  if(!direction)return;
  e.preventDefault();

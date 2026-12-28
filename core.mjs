@@ -64,6 +64,12 @@ export function stationHotkeyDirection(event){
  return 0;
 }
 
+// Scan shortcut: S only outside text entry; F8 remains available while editing.
+export function scanHotkey(event,editing=false){
+ if(event.ctrlKey||event.altKey||event.shiftKey||event.metaKey||event.isComposing)return false;
+ return event.key==="F8"||(!editing&&(event.key==="s"||event.key==="S"));
+}
+
 // Scan a frequency/mode once per cycle, starting with the current selection or visible page.
 export function buildScanPlan(results,currentId,page,perPage){
  if(!results.length)return [];
