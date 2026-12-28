@@ -63,3 +63,33 @@ export function stationHotkeyDirection(event){
  if(event.key==="PageDown"||event.key==="ArrowUp")return -1;
  return 0;
 }
+
+// Scan a frequency/mode once per cycle, starting with the current selection or visible page.
+export function buildScanPlan(results,currentId,page,perPage){
+ if(!results.length)return [];
+ const selected=results.findIndex(s=>s.id===currentId),start=selected>=0?selected:Math.min(Math.max(0,page*perPage),results.length-1);
+ const seen=new Set(),plan=[];
+ for(let i=0;i<results.length;i++){const s=results[(start+i)%results.length],key=s.hz+"|"+s.mode;if(!seen.has(key)){seen.add(key);plan.push(s);}}
+ return plan;
+}
+// A single asynchronous tune at a time; dwell starts after confirmation. Stop invalidates late completions.
+export function createDwellScanner({next,tune,getDelay,onState=()=>{},schedule=setTimeout,cancel=clearTimeout}){
+ let active=false,inFlight=false,timer=null,generation=0;
+ function stop(reason="Scan detenido"){
+  if(!active)return;active=false;generation++;if(timer!==null){cancel(timer);timer=null;}onState(false,reason);
+ }
+ async function tick(token){
+  if(!active||token!==generation)return;
+  inFlight=true;
+  try{
+   const s=next();if(!s){stop("Scan detenido: no hay frecuencias.");return;}
+   const ok=await tune(s);
+   if(!active||token!==generation)return;
+   if(!ok){stop("Scan detenido: sintonía no confirmada.");return;}
+   const delay=Math.max(3000,Number(getDelay())||3000);
+   timer=schedule(()=>{timer=null;void tick(token);},delay);
+  }catch{if(active&&token===generation)stop("Scan detenido: error de sintonía.");}
+  finally{inFlight=false;}
+ }
+ return {get active(){return active;},get inFlight(){return inFlight;},start(){if(active||inFlight)return false;active=true;const token=++generation;onState(true);void tick(token);return true;},stop};
+}

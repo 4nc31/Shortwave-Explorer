@@ -48,3 +48,6 @@ Sección de seis frecuencias HFGCS de referencia en USB, exclusivamente de escuc
 
 ## Boletines públicos de voz (v1.5)
 Guardia Costera: ocho canales HF USB de NMG y NMN, con horarios UTC publicados por [NWS/USCG](https://www.weather.gov/marine/uscg_broadcasts). VOLMET: cuatro frecuencias USB de New York Radio según [FAA AIP GEN 3.5](https://www.faa.gov/air_traffic/publications/atpubs/aip_html/part1_gen_section_3.5.html). Solo escucha recreativa; los horarios pueden variar y no se confirma recepción en tiempo real. MARS no se incluye.
+
+## Scan CAT pausado (v1.6)
+F8 (o Start/Stop Scan) recorre las frecuencias y modos únicos del directorio filtrado, comenzando por la selección actual o primera fila de la página. 3 s predeterminado, 5/10 s opcionales, contados tras confirmar la sintonía. Repite el ciclo hasta detenerlo, sin utilizar el scanner interno ni umbral de señal. Un comando CAT en curso puede terminar al parar, pero no se inicia el siguiente. Cambio de sección/filtros, interacción de sintonía manual, desconexión o fallo CAT detiene Scan; Esc conserva su función habitual.

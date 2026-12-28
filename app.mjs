@@ -1,4 +1,4 @@
-import {toHz,mhz,tuneCommands,modeNames,bandFor,bands,validTime,onAir,parseEiBi,season,isSafeCommand,stationKey,frequencyType,validTune,sectionFor,validSection,stationBand,stationFrequency,stationStepIndex,stationHotkeyDirection} from "./core.mjs?v=1.5.0";
+import {toHz,mhz,tuneCommands,modeNames,bandFor,bands,validTime,onAir,parseEiBi,season,isSafeCommand,stationKey,frequencyType,validTune,sectionFor,validSection,stationBand,stationFrequency,stationStepIndex,stationHotkeyDirection,buildScanPlan,createDwellScanner} from "./core.mjs?v=1.6.0";
 import {seeds} from "./seed.mjs";
 import {prAM,airband,militaryHF,coastGuard,volmet} from "./regional.mjs?v=1.5.0";
 const $=id=>document.getElementById(id);
@@ -37,9 +37,9 @@ function refreshFilters(){const all=sectionList(),world=currentSection==="sw",lo
  $("stationColumn").textContent=world?"Emisora / país":local?"Emisora / municipio":military?"Red / servicio":(coast||weather)?"Estación / servicio":"Aeropuerto / servicio";
  $("frequencyColumn").textContent=local?"kHz":"MHz";$("scheduleColumn").textContent=world?"Horario UTC":local?"Licencia":"Servicio";
  updateTabButtons();render();}
-function selectSection(section){currentSection=section;currentTab="all";page=0;$("search").value="";for(const id of ["country","language","band"])$(id).value="";for(const b of document.querySelectorAll("[data-category]")){const active=b.dataset.category===section;b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active));}refreshFilters();}
+function selectSection(section){stopScan();currentSection=section;currentTab="all";page=0;$("search").value="";for(const id of ["country","language","band"])$(id).value="";for(const b of document.querySelectorAll("[data-category]")){const active=b.dataset.category===section;b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active));}refreshFilters();}
 function fav(s){return favorites.has(stationKey(s));}
-function favorite(s){const key=stationKey(s);if(favorites.has(key))favorites.delete(key);else favorites.add(key);save();render();}
+function favorite(s){stopScan();const key=stationKey(s);if(favorites.has(key))favorites.delete(key);else favorites.add(key);save();render();}
 function matchQuery(s,q){return norm([s.name,s.callsign,s.city,s.airport,s.service,s.country,countryLabel(s.country),s.lang,langLabel(s.lang),mhz(s.hz),s.hz/1000,stationBand(s),s.notes,s.target,s.site].join(" ")).includes(q);}
 function filtered(){const q=norm($("search").value.trim().replace(",",".")),c=$("country").value,l=$("language").value,b=$("band").value,now=new Date();return sectionList().filter(s=>(!q||matchQuery(s,q))&&(!c||c===regionLabel(s))&&(currentSection!=="sw"||!l||l===langLabel(s.lang))&&(!b||b===stationBand(s))&&(currentTab!=="fav"||fav(s))&&(currentTab!=="personal"||s.source==="personal")&&(currentTab!=="air"||onAir(s,now)===true));}
 function button(text,cls,title,fn){const b=el("button",cls,text);b.type="button";b.title=title;b.setAttribute("aria-label",title);b.addEventListener("click",e=>{e.stopPropagation();fn();});return b;}
@@ -60,13 +60,13 @@ function render(){
 }
 function display(s,hz=s?.hz,mode=s?.mode,label="Vista previa · sin radio"){$("frequency").textContent=hz?mhz(hz):"—";$("modeDisplay").textContent=mode||"—";$("bandDisplay").textContent=hz?(s?stationBand(s):bandFor(hz)):"—";$("stationDisplay").textContent=s?.name||"VFO A";$("verification").textContent=label;if(hz)$("manualFreq").value=mhz(hz);if(["AM","AM-N","USB","LSB"].includes(mode))$("manualMode").value=mode;}
 display(current);refreshFilters();for(const button of document.querySelectorAll("[data-category]"))button.addEventListener("click",()=>selectSection(button.dataset.category));
-$("search").addEventListener("input",()=>{page=0;render();});for(const id of ["country","language","band"])$(id).addEventListener("change",()=>{page=0;render();});for(const b of document.querySelectorAll("[data-tab]"))b.addEventListener("click",()=>{currentTab=b.dataset.tab;page=0;updateTabButtons();render();});
-$("prevPage").onclick=()=>{page--;render();};$("nextPage").onclick=()=>{page++;render();};setInterval(()=>{if(currentTab==="air"||catalog.length)render();},60000);
+$("search").addEventListener("input",()=>{stopScan();page=0;render();});for(const id of ["country","language","band"])$(id).addEventListener("change",()=>{stopScan();page=0;render();});for(const b of document.querySelectorAll("[data-tab]"))b.addEventListener("click",()=>{stopScan();currentTab=b.dataset.tab;page=0;updateTabButtons();render();});
+$("prevPage").onclick=()=>{stopScan();page--;render();};$("nextPage").onclick=()=>{stopScan();page++;render();};setInterval(()=>{if(currentTab==="air"||catalog.length)render();},60000);
 for(const b of document.querySelectorAll("[data-close]"))b.addEventListener("click",()=>$(b.dataset.close).close());
-$("settings").onclick=()=>{$("baud").value=baud;$("catDialog").showModal();};
+$("settings").onclick=()=>{stopScan();$("baud").value=baud;$("catDialog").showModal();};
 $("catDialog").addEventListener("close",()=>{if($("catDialog").returnValue==="save"){baud=$("baud").value;save();notice("Configuración guardada: "+baud+" baudios.");}});
-$("help").onclick=()=>$("helpDialog").showModal();
-function openStation(s=null){editing=s?.source==="personal"?s.id:null;$("formTitle").textContent=editing?"Editar emisora":s?"Guardar copia personal":"Añadir emisora";$("name").value=s?.name||"";$("freq").value=s?mhz(s.hz):"";$("mode").value=s?.mode||(["mil","coast","volmet"].includes(currentSection)?"USB":"AM");$("formSection").value=s?sectionFor(s):currentSection;$("formCity").value=s?.city||"";$("formCountry").value=s?.country||(["mil","coast","volmet"].includes(currentSection)?"USA":currentSection==="sw"?"":"PRI");$("formLang").value=s?.lang||"";$("time").value=s?.time||"";$("days").value=s?.days||"";$("notes").value=s?.notes||"";$("deleteStation").hidden=!editing;$("stationDialog").showModal();}
+$("help").onclick=()=>{stopScan();$("helpDialog").showModal();};
+function openStation(s=null){stopScan();editing=s?.source==="personal"?s.id:null;$("formTitle").textContent=editing?"Editar emisora":s?"Guardar copia personal":"Añadir emisora";$("name").value=s?.name||"";$("freq").value=s?mhz(s.hz):"";$("mode").value=s?.mode||(["mil","coast","volmet"].includes(currentSection)?"USB":"AM");$("formSection").value=s?sectionFor(s):currentSection;$("formCity").value=s?.city||"";$("formCountry").value=s?.country||(["mil","coast","volmet"].includes(currentSection)?"USA":currentSection==="sw"?"":"PRI");$("formLang").value=s?.lang||"";$("time").value=s?.time||"";$("days").value=s?.days||"";$("notes").value=s?.notes||"";$("deleteStation").hidden=!editing;$("stationDialog").showModal();}
 $("addBtn").onclick=()=>openStation();
 $("stationForm").addEventListener("submit",e=>{e.preventDefault();try{const hz=toHz($("freq").value);const name=$("name").value.trim(),time=$("time").value.trim();if(!name)throw Error("Escribe el nombre de la emisora.");if(time&&!validTime(time))throw Error("El horario debe estar en formato HHMM-HHMM UTC.");const category=$("formSection").value,mode=$("mode").value;if(!validSection(hz,category))throw Error("La frecuencia no corresponde a la sección seleccionada.");if(!validTune(hz,mode))throw Error("La banda aérea VHF requiere AM o AM-N.");const st={id:editing||"personal:"+crypto.randomUUID(),name,hz,mode,category,city:$("formCity").value.trim(),country:$("formCountry").value.trim(),lang:$("formLang").value.trim(),time,days:$("days").value.trim(),notes:$("notes").value.trim(),source:"personal"};personal=personal.filter(s=>s.id!==st.id);personal.unshift(st);save();$("stationDialog").close();if(currentSection!==category)selectSection(category);else{page=0;refreshFilters();}notice("Emisora guardada: "+name+" · "+mhz(hz)+" MHz.");}catch(e){alert(e.message);}});
 $("deleteStation").onclick=()=>{if(editing&&confirm("¿Eliminar esta emisora personal?")){personal=personal.filter(s=>s.id!==editing);save();$("stationDialog").close();page=0;refreshFilters();}};
@@ -77,12 +77,12 @@ readCatalog().then(v=>{if(v&&Array.isArray(v.entries)){catalog=v.entries.filter(
 const importStatus=s=>$("importStatus").textContent=s;
 const decode=b=>{const t=new TextDecoder("utf-8").decode(b);return t.includes("\uFFFD")?new TextDecoder("windows-1252").decode(b):t;};
 async function loadEiBi(buffer,name){if(buffer.byteLength>20000000)throw Error("El archivo es demasiado grande.");const data=parseEiBi(decode(buffer));if(!data.length)throw Error("No encontré registros válidos. Elige el archivo sked-*.csv separado por punto y coma de EiBi.");const info=name+" · "+new Date().toISOString().slice(0,10);let persisted=true;try{await writeCatalog({entries:data,info});}catch{persisted=false;}catalog=data;catalogInfo=info;page=0;refreshFilters();importStatus(data.length.toLocaleString("es")+" registros importados."+(persisted?" Guardados localmente.":" No se pudo guardar el catálogo; se perderá al recargar."));notice("Directorio mundial actualizado: "+data.length.toLocaleString("es")+" registros.");}
-$("importBtn").onclick=()=>{importStatus("");$("importDialog").showModal();};
+$("importBtn").onclick=()=>{stopScan();importStatus("");$("importDialog").showModal();};
 $("eibiLink").href="https://www.eibispace.de/";
 $("autoImport").onclick=async()=>{const button=$("autoImport");button.disabled=true;importStatus("Buscando la temporada "+season().toUpperCase()+" en EiBi…");try{const code=season(),response=await fetch("https://www.eibispace.de/dx/sked-"+code+".csv",{mode:"cors",signal:AbortSignal.timeout(15000)});if(!response.ok)throw Error("No se pudo descargar el archivo.");await loadEiBi(await response.arrayBuffer(),"EiBi "+code.toUpperCase());}catch{importStatus("La descarga directa no está disponible. Abre EiBi, descarga el CSV de la temporada y selecciónalo abajo.");}finally{button.disabled=false;}};
 $("csvFile").onchange=async()=>{const file=$("csvFile").files[0];if(!file)return;importStatus("Importando…");try{if(file.size>20000000)throw Error("Archivo demasiado grande.");await loadEiBi(await file.arrayBuffer(),file.name);}catch(e){importStatus(e.message);}finally{$("csvFile").value="";}};
 $("backup").onclick=()=>{const blob=new Blob([JSON.stringify({format:"wp4ai-shortwave-v1",personal,favorites:[...favorites]},null,2)],{type:"application/json"});const url=URL.createObjectURL(blob),a=el("a");a.href=url;a.download="wp4ai-shortwave-backup.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
-$("restore").onclick=()=>$("backupFile").click();$("backupFile").onchange=async()=>{const file=$("backupFile").files[0];if(!file)return;try{if(file.size>10000000)throw Error("Archivo demasiado grande.");const data=JSON.parse(await file.text());if(data.format!=="wp4ai-shortwave-v1"||!Array.isArray(data.personal)||!Array.isArray(data.favorites))throw Error("Respaldo inválido.");const byId=new Map(personal.map(s=>[s.id,s]));for(const s of data.personal.filter(validStation))byId.set(s.id,{...s,source:"personal"});personal=[...byId.values()];for(const key of data.favorites.filter(k=>typeof k==="string"))favorites.add(key);save();refreshFilters();notice("Respaldo combinado con tus datos locales.");}catch(e){notice(e.message);}finally{$("backupFile").value="";}};
+$("restore").onclick=()=>{stopScan();$("backupFile").click();};$("backupFile").onchange=async()=>{const file=$("backupFile").files[0];if(!file)return;try{if(file.size>10000000)throw Error("Archivo demasiado grande.");const data=JSON.parse(await file.text());if(data.format!=="wp4ai-shortwave-v1"||!Array.isArray(data.personal)||!Array.isArray(data.favorites))throw Error("Respaldo inválido.");const byId=new Map(personal.map(s=>[s.id,s]));for(const s of data.personal.filter(validStation))byId.set(s.id,{...s,source:"personal"});personal=[...byId.values()];for(const key of data.favorites.filter(k=>typeof k==="string"))favorites.add(key);save();refreshFilters();notice("Respaldo combinado con tus datos locales.");}catch(e){notice(e.message);}finally{$("backupFile").value="";}};
 
 class CAT {
  constructor(port){this.port=port;this.reader=null;this.writer=null;this.pending=null;this.closing=false;this.loop=null;this.queue=Promise.resolve();this.buf="";}
@@ -98,10 +98,10 @@ class CAT {
  async close(){if(this.closing)return;this.closing=true;if(this.pending){clearTimeout(this.pending.timer);this.pending.reject(Error("Puerto cerrado."));this.pending=null;}try{await this.reader?.cancel();}catch{}try{await this.loop;}catch{}try{this.reader?.releaseLock();}catch{}try{this.writer?.releaseLock();}catch{}try{await this.port.close();}catch{}}
 }
 function meter(value=null){$("meter").value=value??0;$("meterValue").textContent=value===null?"—":value+" / 255";}
-function showActual(hz,mode){actualHz=hz;actualMode=mode;if(current&&current.hz===hz&&current.mode===mode)display(current,hz,mode,"CAT verificado");else{current=null;display(null,hz,mode,"Lectura del radio");render();}}
-async function disconnect(message="Radio desconectado."){if(poll){clearInterval(poll);poll=null;}const previous=cat;cat=null;busy=false;connecting=false;tuning=false;$("connect").disabled=false;$("connect").textContent="Conectar radio";$("settings").disabled=false;status("CAT desconectado");meter();actualHz=null;actualMode=null;$("verification").textContent="Vista previa · sin radio";if(previous)await previous.close();notice(message);}
+function showActual(hz,mode){actualHz=hz;actualMode=mode;if(current&&current.hz===hz&&current.mode===mode)display(current,hz,mode,"CAT verificado");else{stopScan("Scan detenido: cambio de frecuencia en el radio.");current=null;display(null,hz,mode,"Lectura del radio");render();}}
+async function disconnect(message="Radio desconectado."){stopScan("Scan detenido: CAT desconectado.");if(poll){clearInterval(poll);poll=null;}const previous=cat;cat=null;busy=false;connecting=false;tuning=false;$("connect").disabled=false;$("connect").textContent="Conectar radio";$("settings").disabled=false;status("CAT desconectado");meter();actualHz=null;actualMode=null;$("verification").textContent="Vista previa · sin radio";if(previous)await previous.close();notice(message);}
 async function connect(){
- if(cat){await disconnect();return;}
+ stopScan();if(cat){await disconnect();return;}
  if(connecting)return;
  if(!("serial" in navigator)){notice("Web Serial no está disponible. Abre la app en Edge o Chrome de escritorio por HTTPS.");return;}
  if(!$("safe").checked){$("baud").value=baud;$("catDialog").showModal();notice("Confirma el puerto Enhanced y las condiciones de RX en Configuración CAT antes de conectar.");return;}
@@ -113,27 +113,59 @@ let failures=0;
 async function pollRadio(){const device=cat;if(!device||busy||connecting)return;busy=true;try{const [hz,mode,signal]=await device.enqueue(async()=>[await device.frequency(),await device.mode(),await device.signal()]);if(cat!==device)return;failures=0;if(tuning)return;if(hz!==actualHz||mode!==actualMode)showActual(hz,mode);meter(Math.max(0,Math.min(255,signal)));}catch(e){if(cat===device){failures++;meter();if(failures>=3)await disconnect("CAT sin respuesta. Comprueba el cable y el puerto.");}}finally{if(cat===device&&!tuning)busy=false;}}
 $("connect").onclick=connect;
 if("serial" in navigator)navigator.serial.addEventListener("disconnect",e=>{if(cat&&(e.target===cat.port||e.port===cat.port))void disconnect("Se desconectó el puerto USB.");});
-async function tune(s){
- if(connecting)return;const device=cat;if(!device){current=s;display(s);render();notice("Vista previa: "+s.name+" · "+mhz(s.hz)+" MHz. Conecta el radio para sintonizar.");return;}
- if(tuning)return;tuning=true;
+async function tune(s,fromScan=false){
+ if(!fromScan)stopScan();if(connecting)return false;const device=cat;if(!device){current=s;display(s);render();notice("Vista previa: "+s.name+" · "+mhz(s.hz)+" MHz. Conecta el radio para sintonizar.");return true;}
+ if(tuning)return false;tuning=true;
  current=s;display(s,s.hz,s.mode,"Sintonizando…");render();busy=true;
- try{const result=await device.enqueue(async()=>{for(const command of tuneCommands(s.hz,s.mode)){await device.send(command);await delay(100);}return [await device.frequency(),await device.mode()];});if(cat!==device)return;const [hz,mode]=result;actualHz=hz;actualMode=mode;if(hz!==s.hz||mode!==s.mode){current=null;display(null,hz,mode,"CAT no confirmó selección");render();notice("El radio no confirmó la frecuencia y modo solicitados. Verifica VFO A y la configuración CAT.");}else{current=s;display(s,hz,mode,"CAT verificado");render();notice("Sintonizado: "+s.name+" · "+mhz(hz)+" MHz · "+mode);}}
- catch(e){if(cat===device){$("verification").textContent="CAT no confirmado";notice("Error al sintonizar: "+e.message);}}finally{if(cat===device){busy=false;tuning=false;}}}
-$("manualTune").onclick=()=>{try{const hz=toHz($("manualFreq").value);let mode=$("manualMode").value;if(frequencyType(hz)==="air-vhf"&&!["AM","AM-N"].includes(mode)){mode="AM";$("manualMode").value=mode;}if(!validTune(hz,mode))throw Error("Modo inválido para esta frecuencia.");const s=sectionList().find(s=>s.hz===hz&&s.mode===mode)||list().find(s=>s.hz===hz&&s.mode===mode)||{id:"manual",name:"Sintonía manual",hz,mode,category:validSection(hz,currentSection)?currentSection:undefined};void tune(s);}catch(e){notice(e.message);}};
+ try{const result=await device.enqueue(async()=>{for(const command of tuneCommands(s.hz,s.mode)){await device.send(command);await delay(100);}return [await device.frequency(),await device.mode()];});if(cat!==device)return false;const [hz,mode]=result;actualHz=hz;actualMode=mode;if(hz!==s.hz||mode!==s.mode){current=null;display(null,hz,mode,"CAT no confirmó selección");render();notice("El radio no confirmó la frecuencia y modo solicitados. Verifica VFO A y la configuración CAT.");return false;}else{current=s;display(s,hz,mode,"CAT verificado");render();notice("Sintonizado: "+s.name+" · "+mhz(hz)+" MHz · "+mode);return true;}}
+ catch(e){if(cat===device){$("verification").textContent="CAT no confirmado";notice("Error al sintonizar: "+e.message);}return false;}finally{if(cat===device){busy=false;tuning=false;}}}
+$("manualTune").onclick=()=>{stopScan();try{const hz=toHz($("manualFreq").value);let mode=$("manualMode").value;if(frequencyType(hz)==="air-vhf"&&!["AM","AM-N"].includes(mode)){mode="AM";$("manualMode").value=mode;}if(!validTune(hz,mode))throw Error("Modo inválido para esta frecuencia.");const s=sectionList().find(s=>s.hz===hz&&s.mode===mode)||list().find(s=>s.hz===hz&&s.mode===mode)||{id:"manual",name:"Sintonía manual",hz,mode,category:validSection(hz,currentSection)?currentSection:undefined};void tune(s);}catch(e){notice(e.message);}};
+$("manualFreq").addEventListener("input",()=>stopScan());$("manualMode").addEventListener("change",()=>stopScan());
 $("manualFreq").addEventListener("keydown",e=>{if(e.key==="Enter")$("manualTune").click();});
 function stepStation(direction){
- if(connecting||tuning)return;
+ stopScan();if(connecting||tuning)return;
  const results=filtered(),index=stationStepIndex(results,current?.id,page,perPage,direction);
  if(index<0){notice("No hay emisoras para estos filtros.");return;}
  page=Math.floor(index/perPage);
  void tune(results[index]);
  $("stations").querySelector(".selected")?.scrollIntoView({block:"nearest",inline:"nearest"});
 }
+let scanPlan=[],scanPosition=0;
+const scanner=createDwellScanner({
+ next:()=>{
+  const results=filtered(),indexById=new Map(results.map((s,i)=>[s.id,i]));
+  for(let i=0;i<scanPlan.length;i++){
+   const s=scanPlan[scanPosition++%scanPlan.length],index=indexById.get(s.id);
+   if(index!==undefined){page=Math.floor(index/perPage);return results[index];}
+  }
+  return null;
+ },
+ tune:s=>tune(s,true),
+ getDelay:()=>Number($("scanDelay").value)*1000,
+ onState:(active,reason)=>{
+  $("scanToggle").textContent=active?"■ Stop Scan · F8":"▶ Start Scan · F8";
+  $("scanToggle").classList.toggle("scanning",active);
+  $("scanToggle").setAttribute("aria-pressed",String(active));
+  $("scanDelay").disabled=active;
+  $("scanStatus").textContent=active?"Scan activo · "+$("scanDelay").value+" s por frecuencia"+(cat?"":" · vista previa"):reason||"Scan detenido";
+ }
+});
+function stopScan(reason="Scan detenido"){scanner.stop(reason);}
+function toggleScan(){
+ if(scanner.active){stopScan();return;}
+ if(connecting||tuning||scanner.inFlight){$("scanStatus").textContent="Espera a que termine la sintonía.";return;}
+ scanPlan=buildScanPlan(filtered(),current?.id,page,perPage);
+ scanPosition=0;
+ if(!scanPlan.length){$("scanStatus").textContent="No hay frecuencias para escanear.";return;}
+ scanner.start();
+}
+$("scanToggle").onclick=toggleScan;
 document.addEventListener("keydown",e=>{
  if(e.defaultPrevented||e.isComposing||document.querySelector("dialog[open]"))return;
+ if(e.key==="F8"&&!e.ctrlKey&&!e.altKey&&!e.shiftKey&&!e.metaKey){e.preventDefault();if(!e.repeat)toggleScan();return;}
+ if(e.target instanceof Element&&(e.target.closest("input,textarea,select")||e.target.isContentEditable))return;
  const direction=stationHotkeyDirection(e);
  if(!direction)return;
- if(e.target instanceof Element&&(e.target.closest("input,textarea,select")||e.target.isContentEditable))return;
  e.preventDefault();
  stepStation(direction);
 });
