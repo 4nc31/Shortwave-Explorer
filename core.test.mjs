@@ -32,3 +32,6 @@ test("keyboard mappings require Ctrl alone and include arrow fallback",()=>{
  }
  assert.equal(stationHotkeyDirection({key:"x",ctrlKey:true}),0);
 });
+
+import {militaryHF} from "./regional.mjs";
+test("military HF reference directory",()=>{assert.deepEqual(militaryHF.map(s=>s.hz),[4724000,6739000,8992000,11175000,13200000,15016000]);for(const s of militaryHF){assert.equal(s.mode,"USB");assert.equal(sectionFor(s),"mil");assert.equal(stationBand(s),"Militar HF");assert.ok(validSection(s.hz,"mil"));assert.ok(tuneCommands(s.hz,s.mode).every(isSafeCommand));}assert.equal(validSection(132050000,"mil"),false);assert.equal(validSection(580000,"mil"),false);assert.equal(sectionFor({hz:11175000,mode:"AM"}),"sw");assert.equal(sectionFor({hz:11396000,category:"air"}),"air");assert.deepEqual(tuneCommands(11175000,"USB"),["FA011175000;","MD02;"]);});

@@ -42,3 +42,6 @@ Abre la URL en Edge o Chrome de escritorio y pulsa **Instalar app** en la esquin
 - Alternativas si el navegador intercepta los atajos de cambio de pestaña: **Ctrl + ↓** (siguiente) / **Ctrl + ↑** (anterior).
 - Se recorre la sección filtrada, incluidas las favoritas y todas las páginas; al llegar a un extremo continúa por el contrario. Si no hay selección en los resultados, empieza en la primera o última fila de la página visible. Mientras se confirma una sintonía CAT no se acumulan comandos.
 - Funcionan con la ventana de la aplicación enfocada, fuera de campos de edición y diálogos. También funcionan sin radio conectado, en vista previa.
+
+## Militar HF (v1.4)
+Sección de seis frecuencias HFGCS de referencia en USB, exclusivamente de escucha. Cuatro canales de voz según [Priyom](https://priyom.org/military-stations/united-states/hfgcs); 6739 y 13200 kHz son referencias adicionales de [UDXF](https://www.udxf.nl/USAF-HFGCS.pdf), esta última histórica y sin actividad confirmada. No hay monitor de actividad, horarios operativos ni información sobre conflictos. Favoritos, memorias personales y atajos funcionan igual que en las demás secciones.
