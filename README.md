@@ -45,3 +45,6 @@ Abre la URL en Edge o Chrome de escritorio y pulsa **Instalar app** en la esquin
 
 ## Militar HF (v1.4)
 Sección de seis frecuencias HFGCS de referencia en USB, exclusivamente de escucha. Cuatro canales de voz según [Priyom](https://priyom.org/military-stations/united-states/hfgcs); 6739 y 13200 kHz son referencias adicionales de [UDXF](https://www.udxf.nl/USAF-HFGCS.pdf), esta última histórica y sin actividad confirmada. No hay monitor de actividad, horarios operativos ni información sobre conflictos. Favoritos, memorias personales y atajos funcionan igual que en las demás secciones.
+
+## Boletines públicos de voz (v1.5)
+Guardia Costera: ocho canales HF USB de NMG y NMN, con horarios UTC publicados por [NWS/USCG](https://www.weather.gov/marine/uscg_broadcasts). VOLMET: cuatro frecuencias USB de New York Radio según [FAA AIP GEN 3.5](https://www.faa.gov/air_traffic/publications/atpubs/aip_html/part1_gen_section_3.5.html). Solo escucha recreativa; los horarios pueden variar y no se confirma recepción en tiempo real. MARS no se incluye.

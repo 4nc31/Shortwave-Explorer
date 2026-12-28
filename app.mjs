@@ -1,6 +1,6 @@
-import {toHz,mhz,tuneCommands,modeNames,bandFor,bands,validTime,onAir,parseEiBi,season,isSafeCommand,stationKey,frequencyType,validTune,sectionFor,validSection,stationBand,stationFrequency,stationStepIndex,stationHotkeyDirection} from "./core.mjs?v=1.4.0";
+import {toHz,mhz,tuneCommands,modeNames,bandFor,bands,validTime,onAir,parseEiBi,season,isSafeCommand,stationKey,frequencyType,validTune,sectionFor,validSection,stationBand,stationFrequency,stationStepIndex,stationHotkeyDirection} from "./core.mjs?v=1.5.0";
 import {seeds} from "./seed.mjs";
-import {prAM,airband,militaryHF} from "./regional.mjs?v=1.4.0";
+import {prAM,airband,militaryHF,coastGuard,volmet} from "./regional.mjs?v=1.5.0";
 const $=id=>document.getElementById(id);
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
 const storeKey="wp4ai.sw.v1";
@@ -19,22 +19,22 @@ const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className
 function notice(s){$("notice").textContent=s;}
 function status(s,kind=""){$("status").textContent=s;$("lamp").className=kind;}
 function clock(){const now=new Date();$("clock").textContent=now.toISOString().slice(11,16)+" UTC";}clock();setInterval(clock,1000);
-function list(){const merged=[],seen=new Set();for(const s of [...personal,...catalog,...seeds,...prAM,...airband,...militaryHF]){const key=s.source==="eibi"?s.id:sectionFor(s)+"|"+stationKey(s);if(!seen.has(key)){seen.add(key);merged.push(s);}}return merged;}
+function list(){const merged=[],seen=new Set();for(const s of [...personal,...catalog,...seeds,...prAM,...airband,...militaryHF,...coastGuard,...volmet]){const key=s.source==="eibi"?s.id:sectionFor(s)+"|"+stationKey(s);if(!seen.has(key)){seen.add(key);merged.push(s);}}return merged;}
 function setOptions(id,values,defaultText){const select=$(id),previous=select.value;select.replaceChildren(opt("",defaultText));for(const v of values)select.append(opt(v,v));if(values.includes(previous))select.value=previous;}
 function sectionList(){const all=list().filter(s=>sectionFor(s)===currentSection);return currentSection==="pr"?all.sort((a,b)=>a.hz-b.hz||a.name.localeCompare(b.name)):all;}
 function regionLabel(s){return currentSection==="sw"?countryLabel(s.country):(s.city||countryLabel(s.country));}
 function updateTabButtons(){for(const item of document.querySelectorAll("[data-tab]")){const active=item.dataset.tab===currentTab;item.classList.toggle("active",active);item.setAttribute("aria-pressed",String(active));item.hidden=item.dataset.tab==="air"&&currentSection!=="sw";}}
-function refreshFilters(){const all=sectionList(),world=currentSection==="sw",local=currentSection==="pr",military=currentSection==="mil";
- const title=world?"Onda corta mundial":local?"Emisoras AM Puerto Rico":military?"Comunicaciones militares HF":"Banda aérea";
- $("directoryTitle").textContent=title;$("directoryEyebrow").textContent=world?"DIRECTORIO SW":local?"520–1710 kHz · AM":military?"HF · USB":"VHF AM · HF USB";
- $("sourceInfo").textContent=world?(catalog.length?catalog.length.toLocaleString("es")+" registros EiBi · "+catalogInfo:seeds.length+" frecuencias de referencia · importa EiBi para ampliar el catálogo"):local?prAM.length+" estaciones licenciadas · FCC, 5 dic. 2026 · actividad no verificada":military?militaryHF.length+" frecuencias de referencia HFGCS · solo recepción · actividad no confirmada":airband.length+" canales de escucha · aeropuertos de PR y redes HF Caribe · solo recepción";
+function refreshFilters(){const all=sectionList(),world=currentSection==="sw",local=currentSection==="pr",military=currentSection==="mil",coast=currentSection==="coast",weather=currentSection==="volmet";
+ const title=world?"Onda corta mundial":local?"Emisoras AM Puerto Rico":military?"Comunicaciones militares HF":coast?"Guardia Costera · avisos marítimos":weather?"VOLMET · meteorología aeronáutica":"Banda aérea";
+ $("directoryTitle").textContent=title;$("directoryEyebrow").textContent=world?"DIRECTORIO SW":local?"520–1710 kHz · AM":(military||coast||weather)?"HF · USB":"VHF AM · HF USB";
+ $("sourceInfo").textContent=world?(catalog.length?catalog.length.toLocaleString("es")+" registros EiBi · "+catalogInfo:seeds.length+" frecuencias de referencia · importa EiBi para ampliar el catálogo"):local?prAM.length+" estaciones licenciadas · FCC, 5 dic. 2026 · actividad no verificada":military?militaryHF.length+" frecuencias de referencia HFGCS · solo recepción · actividad no confirmada":coast?coastGuard.length+" frecuencias de boletines públicos (NWS/USCG) · horarios UTC":weather?volmet.length+" frecuencias de meteorología aérea (FAA) · solo recepción":airband.length+" canales de escucha · aeropuertos de PR y redes HF Caribe · solo recepción";
  $("importBtn").hidden=!world;$("directoryFilters").classList.toggle("world",world);$("language").hidden=!world;
- $("search").placeholder=world?"Buscar nombre, país o MHz…":local?"Buscar indicativo, municipio o kHz…":military?"Buscar red, servicio o MHz…":"Buscar aeropuerto, servicio o MHz…";
- $("country").setAttribute("aria-label",world?"País":local?"Municipio":military?"Red":"Aeropuerto o red");
- setOptions("country",[...new Set(all.map(regionLabel))].sort((a,b)=>a.localeCompare(b,"es")),world?"Todos los países":local?"Todos los municipios":military?"Todas las redes":"Todos los aeropuertos y redes");
+ $("search").placeholder=world?"Buscar nombre, país o MHz…":local?"Buscar indicativo, municipio o kHz…":(military||coast||weather)?"Buscar red, servicio o MHz…":"Buscar aeropuerto, servicio o MHz…";
+ $("country").setAttribute("aria-label",world?"País":local?"Municipio":military?"Red":(coast||weather)?"Estación":"Aeropuerto o red");
+ setOptions("country",[...new Set(all.map(regionLabel))].sort((a,b)=>a.localeCompare(b,"es")),world?"Todos los países":local?"Todos los municipios":military?"Todas las redes":(coast||weather)?"Todas las estaciones":"Todos los aeropuertos y redes");
  setOptions("language",[...new Set(all.map(x=>langLabel(x.lang)))].sort((a,b)=>a.localeCompare(b,"es")),"Todos los idiomas");
  setOptions("band",world?[...bands.map(b=>b[0]),"Fuera de banda SW"]:[...new Set(all.map(stationBand))],"Todas las bandas");
- $("stationColumn").textContent=world?"Emisora / país":local?"Emisora / municipio":military?"Red / servicio":"Aeropuerto / servicio";
+ $("stationColumn").textContent=world?"Emisora / país":local?"Emisora / municipio":military?"Red / servicio":(coast||weather)?"Estación / servicio":"Aeropuerto / servicio";
  $("frequencyColumn").textContent=local?"kHz":"MHz";$("scheduleColumn").textContent=world?"Horario UTC":local?"Licencia":"Servicio";
  updateTabButtons();render();}
 function selectSection(section){currentSection=section;currentTab="all";page=0;$("search").value="";for(const id of ["country","language","band"])$(id).value="";for(const b of document.querySelectorAll("[data-category]")){const active=b.dataset.category===section;b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active));}refreshFilters();}
@@ -49,10 +49,11 @@ function render(){
  const tbody=$("stations");tbody.replaceChildren();if(!results.length){const tr=el("tr"),td=el("td","muted","No hay frecuencias para estos filtros.");td.colSpan=5;tr.append(td);tbody.append(tr);return;}
  const now=new Date();
  for(const s of results.slice(page*perPage,(page+1)*perPage)){
-  const tr=el("tr","station-row"+(current?.id===s.id?" selected":""));tr.addEventListener("click",()=>tune(s));const name=el("td");const source=s.source==="personal"?"Personal":s.source==="eibi"?"EiBi":s.source==="pr-am"?"FCC":s.source==="airband"?"FAA":"Referencia";
+  const tr=el("tr","station-row"+(current?.id===s.id?" selected":""));tr.addEventListener("click",()=>tune(s));const name=el("td");const source=s.source==="personal"?"Personal":s.source==="eibi"?"EiBi":s.source==="pr-am"?"FCC":(s.source==="airband"||s.source==="volmet")?"FAA":s.source==="coast"?"NWS / USCG":"Referencia";
   name.append(el("div","station-name",s.name),el("div","station-details",regionLabel(s)+(s.airport?" · "+s.airport:"")+(s.lang&&currentSection==="sw"?" · "+langLabel(s.lang):"")+" · "+source));
   const frequency=el("td"),unit=currentSection==="pr"?"kHz":"MHz";frequency.append(button(stationFrequency(s),"frequency-btn","Sintonizar "+s.name+" "+stationFrequency(s)+" "+unit,()=>tune(s)));const band=el("td","small-pill",stationBand(s)+" · "+s.mode);
   const air=onAir(s,now);const timeLabel=currentSection==="sw"?(s.time||"Sin horario"):currentSection==="pr"?(s.dayOnly?"Diurna":s.source==="pr-am"?"Licenciada":s.time||"Personal"):(s.service||s.time||"Solo escucha");const time=el("td","small-pill"+(currentSection==="sw"&&air===true?" onair":""),timeLabel);
+  if((currentSection==="coast"||currentSection==="volmet")&&s.schedule)time.append(el("div","station-details",s.schedule));
   if(currentSection==="sw"&&s.time)time.append(el("div","station-details",air===true?"● En horario":air===false?"Fuera de horario":"Horario no confirmado"));
   const actions=el("td"),row=el("div","row-actions");row.append(button(fav(s)?"★":"☆","icon-btn"+(fav(s)?" starred":""),(fav(s)?"Quitar":"Añadir")+" favorito: "+s.name,()=>favorite(s)),button(s.source==="personal"?"✎":"＋","icon-btn",s.source==="personal"?"Editar "+s.name:"Guardar copia personal de "+s.name,()=>openStation(s)));actions.append(row);tr.append(name,frequency,band,time,actions);tbody.append(tr);
  }
@@ -65,7 +66,7 @@ for(const b of document.querySelectorAll("[data-close]"))b.addEventListener("cli
 $("settings").onclick=()=>{$("baud").value=baud;$("catDialog").showModal();};
 $("catDialog").addEventListener("close",()=>{if($("catDialog").returnValue==="save"){baud=$("baud").value;save();notice("Configuración guardada: "+baud+" baudios.");}});
 $("help").onclick=()=>$("helpDialog").showModal();
-function openStation(s=null){editing=s?.source==="personal"?s.id:null;$("formTitle").textContent=editing?"Editar emisora":s?"Guardar copia personal":"Añadir emisora";$("name").value=s?.name||"";$("freq").value=s?mhz(s.hz):"";$("mode").value=s?.mode||(currentSection==="mil"?"USB":"AM");$("formSection").value=s?sectionFor(s):currentSection;$("formCity").value=s?.city||"";$("formCountry").value=s?.country||(currentSection==="mil"?"USA":currentSection==="sw"?"":"PRI");$("formLang").value=s?.lang||"";$("time").value=s?.time||"";$("days").value=s?.days||"";$("notes").value=s?.notes||"";$("deleteStation").hidden=!editing;$("stationDialog").showModal();}
+function openStation(s=null){editing=s?.source==="personal"?s.id:null;$("formTitle").textContent=editing?"Editar emisora":s?"Guardar copia personal":"Añadir emisora";$("name").value=s?.name||"";$("freq").value=s?mhz(s.hz):"";$("mode").value=s?.mode||(["mil","coast","volmet"].includes(currentSection)?"USB":"AM");$("formSection").value=s?sectionFor(s):currentSection;$("formCity").value=s?.city||"";$("formCountry").value=s?.country||(["mil","coast","volmet"].includes(currentSection)?"USA":currentSection==="sw"?"":"PRI");$("formLang").value=s?.lang||"";$("time").value=s?.time||"";$("days").value=s?.days||"";$("notes").value=s?.notes||"";$("deleteStation").hidden=!editing;$("stationDialog").showModal();}
 $("addBtn").onclick=()=>openStation();
 $("stationForm").addEventListener("submit",e=>{e.preventDefault();try{const hz=toHz($("freq").value);const name=$("name").value.trim(),time=$("time").value.trim();if(!name)throw Error("Escribe el nombre de la emisora.");if(time&&!validTime(time))throw Error("El horario debe estar en formato HHMM-HHMM UTC.");const category=$("formSection").value,mode=$("mode").value;if(!validSection(hz,category))throw Error("La frecuencia no corresponde a la sección seleccionada.");if(!validTune(hz,mode))throw Error("La banda aérea VHF requiere AM o AM-N.");const st={id:editing||"personal:"+crypto.randomUUID(),name,hz,mode,category,city:$("formCity").value.trim(),country:$("formCountry").value.trim(),lang:$("formLang").value.trim(),time,days:$("days").value.trim(),notes:$("notes").value.trim(),source:"personal"};personal=personal.filter(s=>s.id!==st.id);personal.unshift(st);save();$("stationDialog").close();if(currentSection!==category)selectSection(category);else{page=0;refreshFilters();}notice("Emisora guardada: "+name+" · "+mhz(hz)+" MHz.");}catch(e){alert(e.message);}});
 $("deleteStation").onclick=()=>{if(editing&&confirm("¿Eliminar esta emisora personal?")){personal=personal.filter(s=>s.id!==editing);save();$("stationDialog").close();page=0;refreshFilters();}};
